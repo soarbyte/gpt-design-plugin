@@ -1,18 +1,17 @@
-Install GPT Design from this release without an OpenAI directory submission.
+Install GPT Design using Codex's built-in GitHub marketplace support:
 
-Assets:
+```sh
+codex plugin marketplace add soarbyte/gpt-design-plugin
+codex plugin add dev-1bf05286a2748191985c18c47a3b472b@gpt-design
+```
 
-- `gpt-design-plugin-X.Y.Z.zip`: plugin, Codex marketplace descriptor, and documentation.
-- `install.py`: cross-platform Python installer, including local ZIP installation.
-- `install.sh` / `install.ps1`: convenient bootstrap installers for the latest release.
-- `SHA256SUMS.txt`: checksums of the four downloadable assets.
+No separate installer or Python runtime is required for users.
 
-The installer checks the ZIP against SHA256SUMS.txt before extracting it. Checksums
-detect corruption; they are not an independent publisher signature. The bootstrap
-and Python installer are trusted code downloaded over HTTPS from this repository.
-For inspection and verification instructions, see the README.
+Assets contain a portable plugin ZIP and its SHA-256 checksum for compatible
+hosts. The ZIP's root directory matches the internal manifest name. These
+assets are not an OpenAI directory submission.
 
 The hosted canvas still requires server sign-in. Account eligibility, regional
-availability, and host support continue to apply. A separate model API key is
-not required. This release does not install a local backend or publish mockups
-as production websites.
+availability, and host UI support continue to apply. A separate model API key
+is not required. This release does not install a local backend or publish
+mockups as production websites.
