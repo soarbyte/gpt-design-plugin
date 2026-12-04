@@ -3,14 +3,7 @@
   "mcpServers": {
     "gpt-design": {
       "type": "streamable-http",
-      "url": "https://gpt-design.vastsalamander3.chatgpt.site/mcp",
-      "extensions": {
-        "com.openai": {
-          "auth": {
-            "type": "oauth"
-          }
-        }
-      }
+      "url": "https://gpt-design.vastsalamander3.chatgpt.site/mcp"
     }
   }
 }

@@ -45,7 +45,9 @@ def validate(root):
     server = servers["gpt-design"]
     require(server["type"] == "streamable-http" and server["url"] == ENDPOINT, "MCP endpoint changed")
     require(not server.get("headers"), "Credential headers must not ship")
-    require(server["extensions"]["com.openai"]["auth"]["type"] == "oauth", "OAuth must be preserved")
+    # Codex discovers OAuth from the protected MCP endpoint. An OpenAI auth
+    # extension on this entry prevents the tested CLI from loading the server.
+    require(set(server) == {"type", "url"}, "Unexpected MCP configuration")
     skill = (root / "plugin/skills/gpt-design/SKILL.md").read_text(encoding="utf-8")
     require(skill.startswith("---\nname: gpt-design\n") and "gpt-design-v3" in skill, "Design skill missing")
     for path in root.rglob("*"):
