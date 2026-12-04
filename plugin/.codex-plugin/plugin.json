@@ -1,0 +1,34 @@
+{
+  "name": "dev-1bf05286a2748191985c18c47a3b472b",
+  "version": "1.0.5",
+  "description": "Create and refine interface mockups on an editable canvas in ChatGPT.",
+  "author": {
+    "name": "Reza Masoudi"
+  },
+  "keywords": [
+    "design",
+    "prototyping",
+    "html",
+    "rtl"
+  ],
+  "skills": "./skills",
+  "interface": {
+    "displayName": "GPT Design",
+    "shortDescription": "Design interfaces in ChatGPT",
+    "longDescription": "Create and refine HTML/CSS interface mockups on an editable design canvas inside ChatGPT. Build artboards, edit selected elements, adjust typography and layout, save revisions, and export standalone HTML and PNG from the canvas. Supports right-to-left designs, including Persian and Arabic. Projects belong to the signed-in user. Generated mockups run in an isolated preview with scripts and external image references restricted. Screenshot capture requires an open canvas unless the operator has connected a renderer. No separate model API key is required. GPT Design is an independent product by Reza Masoudi and is not made by or endorsed by OpenAI. This is a design and prototyping tool; it does not deploy mockups as production applications.",
+    "developerName": "Reza Masoudi",
+    "category": "Creativity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Design an iPhone home screen for a fruit shop in Persian.",
+      "Change only the hero heading and button color in my current design.",
+      "Export this artboard as standalone HTML."
+    ],
+    "websiteURL": "https://gpt-design.vastsalamander3.chatgpt.site/about",
+    "logo": "./assets/gpt-design-icon.png",
+    "composerIcon": "./assets/gpt-design-icon.png",
+    "supportURL": "https://gpt-design.vastsalamander3.chatgpt.site/support",
+    "privacyPolicyURL": "https://gpt-design.vastsalamander3.chatgpt.site/privacy",
+    "termsOfServiceURL": "https://gpt-design.vastsalamander3.chatgpt.site/terms"
+  }
+}

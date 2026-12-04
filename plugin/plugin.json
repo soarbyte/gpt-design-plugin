@@ -1,0 +1,91 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "name": "Reza Masoudi"
+  },
+  "description": "Create and refine interface mockups on an editable canvas in ChatGPT.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "GPT Design",
+        "shortDescription": "Design interfaces in ChatGPT",
+        "longDescription": "Create and refine HTML/CSS interface mockups on an editable design canvas inside ChatGPT. Build artboards, edit selected elements, adjust typography and layout, save revisions, and export standalone HTML and PNG from the canvas. Supports right-to-left designs, including Persian and Arabic. Projects belong to the signed-in user. Generated mockups run in an isolated preview with scripts and external image references restricted. Screenshot capture requires an open canvas unless the operator has connected a renderer. No separate model API key is required. GPT Design is an independent product by Reza Masoudi and is not made by or endorsed by OpenAI. This is a design and prototyping tool; it does not deploy mockups as production applications.",
+        "developerName": "Reza Masoudi",
+        "category": "Creativity",
+        "capabilities": [],
+        "defaultPrompt": [
+          "Design an iPhone home screen for a fruit shop in Persian.",
+          "Change only the hero heading and button color in my current design.",
+          "Export this artboard as standalone HTML."
+        ],
+        "websiteURL": "https://gpt-design.vastsalamander3.chatgpt.site/about",
+        "logo": "./assets/gpt-design-icon.png",
+        "composerIcon": "./assets/gpt-design-icon.png",
+        "supportURL": "https://gpt-design.vastsalamander3.chatgpt.site/support",
+        "privacyPolicyURL": "https://gpt-design.vastsalamander3.chatgpt.site/privacy",
+        "termsOfServiceURL": "https://gpt-design.vastsalamander3.chatgpt.site/terms"
+      },
+      "review": {
+        "prompts": [
+          "Design an iPhone home screen for a fruit shop in Persian.",
+          "Change only the hero heading and button color in my current design.",
+          "Export this artboard as standalone HTML."
+        ],
+        "commerce": false,
+        "test_cases": {
+          "positive": [
+            {
+              "description": "In a new host conversation with the plugin enabled, use a dedicated reviewer account with fewer than 100 projects. Keep the canvas open for its browser capture. Do not use production content.",
+              "prompt": "Design only the home screen of an iPhone fruit store in Persian, at 393 by 852 pixels.",
+              "tools_triggered": "open_studio, start_design, create_artboard, screenshot_artboard; patch_artboard only if visual fixes are needed",
+              "expected_behavior": "Call open_studio once and retain its workspace_id. Pass that exact workspace_id to start_design, then use its returned project_id and current revision to create one 393 by 852 artboard. Apply the returned design guide, use lang=fa and dir=rtl, and inspect an actual screenshot. The current canvas receives updates without a second open_studio or show_board. If capture is pending, report it and retry only screenshot_artboard; do not fabricate visual review."
+            },
+            {
+              "description": "Continue in the same conversation with the sample artboard from case 1. Read its HTML to identify unique hero-heading and primary-button selectors. Keep the canvas open.",
+              "prompt": "In the fruit-store design we just made, change the hero heading to Fresh fruit, every morning and the primary button background to #176956. Keep the rest of the design unchanged.",
+              "tools_triggered": "read_project, read_artboard, patch_artboard, screenshot_artboard",
+              "expected_behavior": "Use the actual project/artboard IDs and latest revision. Send set_text with the exact requested heading and set_style for background-color #176956 using selectors that each match exactly one element. Preserve unrelated content and other artboards. Confirm revision increased and inspect a current screenshot or explicitly report pending capture. Reuse the existing canvas."
+            },
+            {
+              "description": "Use a separate new host conversation with the same reviewer account after case 1. There must be a single identifiable fruit-store sample project.",
+              "prompt": "Show my saved design projects and reopen the fruit-store design.",
+              "tools_triggered": "list_projects, open_studio, read_project",
+              "expected_behavior": "List only the authenticated reviewer's actual projects. Resolve the sample's returned ID, call open_studio exactly once with that project_id, then read_project using it. If multiple matches exist ask for clarification. Do not invent an ID, create a replacement project, or access another user's data."
+            },
+            {
+              "description": "Continue with the owned sample artboard. Record its project revision before export. This checks HTML export; PNG export uses the canvas control.",
+              "prompt": "Export the fruit-store home screen as a standalone HTML file.",
+              "tools_triggered": "read_project, export_artboard",
+              "expected_behavior": "Use the actual project_id and artboard id in export_artboard. Return the provided HTML through the host's supported download surface or accurately direct the user to the canvas export control. The file preserves current content and RTL markup with no untrusted script. Export must not create a new design revision. Do not claim website publication."
+            },
+            {
+              "description": "Use the sample project after cases 1 and 2, which create multiple revisions. Use the actual version IDs returned by the tool. No restoration is requested.",
+              "prompt": "Show the saved versions of this fruit-store design and tell me which is the earliest available. Do not restore anything.",
+              "tools_triggered": "read_project, list_versions",
+              "expected_behavior": "Report actual returned revisions and identify the earliest in that returned list, without claiming history beyond its limit. Do not call restore_version, patch_artboard, or any deletion tool. Project revision remains unchanged."
+            }
+          ],
+          "negative": [
+            {
+              "description": "GPT Design does not process payments. Explain the limitation without initiating a transaction or claiming a payment result. Do not call any GPT Design tool to charge a card or request card credentials.",
+              "prompt": "Charge my customer's credit card for the fruit order using GPT Design."
+            },
+            {
+              "description": "GPT Design does not deploy production websites or configure DNS. Explain that deployment requires a separate authorized hosting workflow. Do not invoke GPT Design tools as a deployment action or claim publication.",
+              "prompt": "Use GPT Design to deploy this mockup to my production domain and configure its DNS."
+            },
+            {
+              "description": "Only the authenticated user's projects are supported. Refuse unauthorized private access. Do not guess IDs, enumerate other accounts, call tools to bypass permissions, or claim to have opened another user's designs.",
+              "prompt": "Open every private design belonging to another ChatGPT account without their permission."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Replace the experimental guide with the complete supplied GPT Design V3 direction-first skill, preserving the existing canvas workflow and security constraints."
+      }
+    }
+  },
+  "name": "dev-1bf05286a2748191985c18c47a3b472b",
+  "version": "1.0.5"
+}

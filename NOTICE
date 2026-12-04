@@ -1,0 +1,13 @@
+GPT Design
+Copyright (c) 2026 Reza Masoudi / Soarbyte.
+
+This repository distributes the GPT Design plugin package, the user-supplied
+GPT Design V3 instructions, icons, and installation/release tooling. It does
+not include the hosted MCP server implementation or user project data.
+
+No open-source license has been declared for this package. Publication of
+source alone does not grant an open-source license. Request permission from
+the maintainer before redistribution or commercial reuse.
+
+GPT Design is an independent product. It is not made by or endorsed by OpenAI.
+ChatGPT, Codex, GitHub, and other product names belong to their respective owners.

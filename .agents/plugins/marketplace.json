@@ -1,0 +1,12 @@
+{
+  "name": "gpt-design",
+  "interface": { "displayName": "GPT Design by Soarbyte" },
+  "plugins": [
+    {
+      "name": "dev-1bf05286a2748191985c18c47a3b472b",
+      "source": { "source": "local", "path": "./plugin" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
+      "category": "Creativity"
+    }
+  ]
+}

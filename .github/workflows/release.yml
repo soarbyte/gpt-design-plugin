@@ -1,0 +1,75 @@
+name: Release plugin
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'plugin/plugin.json'
+      - 'plugin/.codex-plugin/plugin.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - name: Build exact tagged version
+        env:
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "$RELEASE_REF" == refs/tags/* ]]; then
+            python scripts/build-release.py --tag "$RELEASE_TAG"
+          else
+            python scripts/build-release.py
+          fi
+        shell: bash
+  release:
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build release assets
+        env:
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version=$(python -c 'import json; print(json.load(open("plugin/plugin.json"))["version"])')
+          if [[ "$RELEASE_REF" == refs/tags/* ]]; then
+            python scripts/build-release.py --tag "$RELEASE_TAG"
+          else
+            python scripts/build-release.py --tag "v$version"
+          fi
+          echo "RELEASE_TAG=v$version" >> "$GITHUB_ENV"
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            published_commit=$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq .sha)
+            test "$published_commit" = "$RELEASE_COMMIT" || { echo 'Version already released from another commit; bump both manifests.' >&2; exit 1; }
+            echo 'This commit is already released.'
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" dist/* \
+            --target "$RELEASE_COMMIT" --title "GPT Design $RELEASE_TAG" \
+            --generate-notes --notes-file docs/RELEASE-NOTES.md
