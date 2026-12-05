@@ -83,7 +83,8 @@
       },
       "publication": {
         "release_notes": "Replace the experimental guide with the complete supplied GPT Design V3 direction-first skill, preserving the existing canvas workflow and security constraints."
-      }
+      },
+      "apps": "./.app.json"
     }
   },
   "name": "dev-1bf05286a2748191985c18c47a3b472b",

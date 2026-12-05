@@ -30,5 +30,6 @@
     "supportURL": "https://gpt-design.vastsalamander3.chatgpt.site/support",
     "privacyPolicyURL": "https://gpt-design.vastsalamander3.chatgpt.site/privacy",
     "termsOfServiceURL": "https://gpt-design.vastsalamander3.chatgpt.site/terms"
-  }
+  },
+  "apps": "./.app.json"
 }

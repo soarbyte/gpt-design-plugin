@@ -6,7 +6,7 @@ import re
 
 PLUGIN = "dev-1bf05286a2748191985c18c47a3b472b"
 MARKETPLACE = "gpt-design"
-ENDPOINT = "https://gpt-design.vastsalamander3.chatgpt.site/mcp"
+APP_ID = "plugin_asdk_app_sites_1bf05286a2748191985c18c47a3b472b"
 VERSION = r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)"
 
 
@@ -28,8 +28,12 @@ def validate(root):
     require(manifest.get("$schema") == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json", "Invalid schema")
     interface = manifest["extensions"]["com.openai"]["interface"]
     require(interface == compat["interface"], "Compatibility listing differs")
-    for doc in (manifest, compat):
-        require(not doc.get("apps") and not doc.get("extensions", {}).get("com.openai", {}).get("apps"), "Unexpected app binding")
+    require(manifest["extensions"]["com.openai"].get("apps") == "./.app.json", "Portable app mapping is missing")
+    require(compat.get("apps") == "./.app.json", "Codex app mapping is missing")
+    require(read_json(root / "plugin/.app.json") == {"apps": {"gpt-design": {"id": APP_ID}}},
+            "Expected only the registered GPT Design app reference")
+    require(not (root / "plugin/mcp.json").exists(), "Do not bundle a duplicate raw MCP server")
+    require(not (root / "plugin/.mcp.json").exists(), "Do not bundle a duplicate raw MCP server")
     for key in ("logo", "composerIcon"):
         path = PurePosixPath(interface[key])
         require(not path.is_absolute() and ".." not in path.parts, "Icon escapes plugin")
@@ -40,19 +44,11 @@ def validate(root):
     require(len(market["plugins"]) == 1, "Expected one plugin")
     entry = market["plugins"][0]
     require(entry["name"] == PLUGIN and entry["source"] == {"source": "local", "path": "./plugin"}, "Invalid marketplace source")
-    servers = read_json(root / "plugin/mcp.json")["mcpServers"]
-    require(len(servers) == 1, "Unexpected MCP servers")
-    server = servers["gpt-design"]
-    require(server["type"] == "streamable-http" and server["url"] == ENDPOINT, "MCP endpoint changed")
-    require(not server.get("headers"), "Credential headers must not ship")
-    # Codex discovers OAuth from the protected MCP endpoint. An OpenAI auth
-    # extension on this entry prevents the tested CLI from loading the server.
-    require(set(server) == {"type", "url"}, "Unexpected MCP configuration")
     skill = (root / "plugin/skills/gpt-design/SKILL.md").read_text(encoding="utf-8")
     require(skill.startswith("---\nname: gpt-design\n") and "gpt-design-v3" in skill, "Design skill missing")
     for path in root.rglob("*"):
         require(not path.is_symlink(), f"Symlink not allowed: {path}")
-        require(path.name not in {".app.json", ".env", ".DS_Store"}, f"Private file: {path}")
+        require(path.name not in {".env", ".DS_Store"}, f"Private file: {path}")
     return manifest["version"]
 
 

@@ -5,7 +5,7 @@ set -euo pipefail
 readonly repository='soarbyte/gpt-design-plugin'
 readonly marketplace='gpt-design'
 readonly plugin='dev-1bf05286a2748191985c18c47a3b472b@gpt-design'
-readonly server='gpt-design'
+readonly preview_ref='installation'
 
 
 # Animation is for people at terminals, never for redirected logs or CI.
@@ -105,11 +105,12 @@ remove_marketplace() {
 
 usage() {
   cat <<'HELP'
-Usage: bash gpt-design.sh COMMAND
+Usage: bash gpt-design.sh [COMMAND]
 
-  install [--ref REF] [--no-login]  Install; sign in and try to connect by default
+  menu                             Open the interactive menu (default)
+  install [--ref REF]              Install from the selected branch
   update                           Refresh the tracked ref and reinstall
-  connect                          Sign in and retry GPT Design authorization
+  connect                          Show how to connect the managed Sites App
   uninstall                        Remove the plugin and its local marketplace
   --help                           Show this help
 
@@ -131,34 +132,62 @@ require_codex() {
 }
 
 connect() {
-  # Confirm the existing login is a ChatGPT login, not an API-key login.
-  # Never read or copy Codex credentials or send them to the MCP endpoint.
-  local status
-  next_step 'Sign in to ChatGPT'
-  status=$(LC_ALL=C codex login status 2>&1) || status=''
-  if [[ $status == *'Logged in using ChatGPT'* ]]; then
-    badge "$green" OK "$step_label (already signed in)"
-  else
-    badge "$cyan" AUTH "$step_label; complete sign-in in your browser."
-    codex -c 'forced_login_method="chatgpt"' login ||
-      die 'ChatGPT sign-in did not finish. Retry with: bash gpt-design.sh connect'
-    badge "$green" OK "$step_label"
-  fi
+  banner 'Connect'
+  printf '%s\n' \
+    'Open Codex or ChatGPT desktop with the account that can access GPT Design.' \
+    'Go to Plugins, select the GPT Design marketplace, then open GPT Design.' \
+    'Use Connect if shown, then open a new chat.' \
+    'If the App is unavailable, the current account does not have confirmed access.' \
+    'This terminal command does not log in or change the App’s access.'
+}
 
-  next_step 'Authorize GPT Design'
-  badge "$cyan" AUTH "$step_label"
-  # Keep interactive Codex prompts and URLs visible.
-  if ! codex mcp login "$server"; then
-    die 'GPT Design was not connected. If Codex reports unsupported client registration, the service must enable a supported OAuth client. Retry with connect once available.'
+menu() {
+  local choice confirm rc=0
+  # The bootstrap supplies Bash source without a script file; read menu choices
+  # from the real terminal rather than from the caller's stdin.
+  if ! { exec 3<>/dev/tty; } 2>/dev/null; then
+    die 'The menu needs an interactive terminal. Use an explicit command in non-interactive environments.'
   fi
-  badge "$green" OK "$step_label"
-  printf 'GPT Design connected. Open a new Codex chat and enable GPT Design.\n'
+  while :; do
+    banner 'Setup'
+    printf '%s\n' '  1  Install GPT Design' '  2  Connect the Sites App' \
+      '  3  Update GPT Design' '  4  Uninstall GPT Design' '  0  Exit' '' >&3
+    printf 'Select an option: ' >&3
+    IFS= read -r choice <&3 || break
+    rc=0
+    case "$choice" in
+      1) ( main install --ref "$preview_ref" ) || rc=$? ;;
+      2) ( main connect ) || rc=$? ;;
+      3) ( main update ) || rc=$? ;;
+      4)
+        printf 'Remove GPT Design from this Codex install? [y/N] ' >&3
+        IFS= read -r confirm <&3 || break
+        if [[ $confirm == [yY] || $confirm == [yY][eE][sS] ]]; then
+          ( main uninstall ) || rc=$?
+        else
+          printf 'Uninstall cancelled.\n' >&3
+        fi
+        ;;
+      0|q|Q) break ;;
+      *) printf 'Choose 0–4.\n' >&3 ;;
+    esac
+    if [[ $rc -ne 0 ]]; then
+      printf 'The operation did not complete (exit %s).\n' "$rc" >&3
+    fi
+    printf '\nPress Enter to return to the menu… ' >&3
+    IFS= read -r choice <&3 || break
+  done
+  exec 3>&-
 }
 
 main() {
-  local action=${1:-help} ref=main login=yes
+  local action=${1:-menu} ref=$preview_ref
   if [[ $# -gt 0 ]]; then shift; fi
   case "$action" in
+    menu)
+      [[ $# -eq 0 ]] || die 'menu takes no options.'
+      menu
+      ;;
     help|-h|--help)
       usage
       return
@@ -172,7 +201,7 @@ main() {
             shift 2
             ;;
           --no-login)
-            login=no
+            # Backward compatibility: installs no longer attempt raw OAuth.
             shift
             ;;
           *) die "Unknown install option: $1" ;;
@@ -182,11 +211,10 @@ main() {
       command -v git >/dev/null 2>&1 || die 'Git is required to fetch the marketplace.'
       banner 'Install'
       total=2
-      if [[ $login == yes ]]; then total=4; fi
-      run_step 'Fetch the marketplace' codex plugin marketplace add "$repository" --ref "$ref"
-      run_step 'Install the plugin' codex plugin add "$plugin"
+      run_step 'Fetch the marketplace' codex plugin marketplace add "$repository" --ref "$ref" || exit $?
+      run_step 'Install the plugin' codex plugin add "$plugin" || exit $?
       printf 'GPT Design installed locally in Codex.\n'
-      if [[ $login == yes ]]; then connect; fi
+      printf 'To set up the App, choose Connect in the menu.\n'
       ;;
     update)
       [[ $# -eq 0 ]] || die 'update takes no options.'
@@ -194,15 +222,12 @@ main() {
       command -v git >/dev/null 2>&1 || die 'Git is required to refresh the marketplace.'
       banner 'Update'
       total=2
-      run_step 'Refresh the marketplace' codex plugin marketplace upgrade "$marketplace"
-      run_step 'Install the latest tracked version' codex plugin add "$plugin"
+      run_step 'Refresh the marketplace' codex plugin marketplace upgrade "$marketplace" || exit $?
+      run_step 'Install the latest tracked version' codex plugin add "$plugin" || exit $?
       printf 'GPT Design updated. Open a new Codex chat to use it.\n'
       ;;
     connect)
       [[ $# -eq 0 ]] || die 'connect takes no options.'
-      require_codex add
-      banner 'Connect'
-      total=2
       connect
       ;;
     uninstall)
@@ -210,8 +235,8 @@ main() {
       require_codex remove
       banner 'Uninstall'
       total=2
-      run_step 'Remove the plugin' codex plugin remove "$plugin"
-      run_step 'Remove the marketplace' remove_marketplace
+      run_step 'Remove the plugin' codex plugin remove "$plugin" || exit $?
+      run_step 'Remove the marketplace' remove_marketplace || exit $?
       printf 'GPT Design removed from this Codex install. Your account and saved projects are unchanged.\n'
       ;;
     *)

@@ -12,7 +12,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from validate import PLUGIN, ENDPOINT, validate
+from validate import APP_ID, PLUGIN, validate
 
 spec = importlib.util.spec_from_file_location("builder", ROOT / "scripts/build-release.py")
 builder = importlib.util.module_from_spec(spec)
@@ -43,6 +43,7 @@ class DistributionTests(unittest.TestCase):
             self.assertIsNone(bundle.testzip())
             names = bundle.namelist()
             self.assertIn(f"{PLUGIN}/plugin.json", names)
+            self.assertIn(f"{PLUGIN}/.app.json", names)
             self.assertIn(f"{PLUGIN}/.codex-plugin/plugin.json", names)
             self.assertTrue(all(".git/" not in p and ".env" not in p and "install" not in p for p in names))
             source = {f"{PLUGIN}/{p.relative_to(ROOT / 'plugin').as_posix()}": p.read_bytes() for p in (ROOT / "plugin").rglob("*") if p.is_file()}
@@ -52,11 +53,17 @@ class DistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must match"):
             builder.build(self.work / "bad", "v999.0.0")
 
-    def test_mcp_endpoint_cannot_change_silently(self):
+    def test_app_binding_cannot_change_silently(self):
         root = self.source_copy()
-        path = root / "plugin/mcp.json"
-        path.write_text(path.read_text().replace(ENDPOINT, "https://invalid.example/mcp"))
-        with self.assertRaisesRegex(ValueError, "endpoint"):
+        path = root / "plugin/.app.json"
+        path.write_text(path.read_text().replace(APP_ID, "plugin_asdk_app_other"))
+        with self.assertRaisesRegex(ValueError, "registered GPT Design"):
+            validate(root)
+
+    def test_raw_mcp_cannot_shadow_the_managed_app(self):
+        root = self.source_copy()
+        (root / "plugin/mcp.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError, "duplicate raw MCP"):
             validate(root)
 
     def test_versions_must_match(self):
@@ -77,13 +84,13 @@ class DistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "marketplace source"):
             validate(root)
 
-    def test_credentials_must_not_ship(self):
+    def test_app_mapping_must_not_contain_credentials(self):
         root = self.source_copy()
-        path = root / "plugin/mcp.json"
+        path = root / "plugin/.app.json"
         data = json.loads(path.read_text())
-        data["mcpServers"]["gpt-design"]["headers"] = {"Authorization": "Bearer example"}
+        data["apps"]["gpt-design"]["token"] = "example"
         path.write_text(json.dumps(data))
-        with self.assertRaisesRegex(ValueError, "Credential headers"):
+        with self.assertRaisesRegex(ValueError, "registered GPT Design"):
             validate(root)
 
     def test_unrelated_files_not_packaged(self):

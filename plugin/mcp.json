@@ -1,9 +1,0 @@
-{
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
-  "mcpServers": {
-    "gpt-design": {
-      "type": "streamable-http",
-      "url": "https://gpt-design.vastsalamander3.chatgpt.site/mcp"
-    }
-  }
-}

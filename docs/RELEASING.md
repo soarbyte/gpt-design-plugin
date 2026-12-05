@@ -50,7 +50,8 @@ published tag or replace its assets; publish another version instead.
 ## Release assets
 
 - `gpt-design-X.Y.Z.zip`: the portable plugin, with one top-level directory whose
-  name matches `plugin.json`. It includes the compatibility manifest and icons.
+  name matches `plugin.json`. It includes the compatibility manifest, icons, and
+  the non-secret reference to the registered GPT Design Sites App.
 - `SHA256SUMS.txt`: the ZIP's SHA-256 checksum.
 
 Codex installs directly from the GitHub marketplace. These assets are an
@@ -58,8 +59,7 @@ alternative package for compatible hosts, not an installer and not an OpenAI
 directory submission.
 
 The builder includes only approved files from `plugin/`. It excludes the
-marketplace wrapper, README images, backend code, `.env`, account bindings,
-credentials, and databases. ZIP entries, timestamps, and modes are fixed. With
+marketplace wrapper, README images, backend code, `.env`, OAuth credentials, user tokens, and databases. ZIP entries, timestamps, and modes are fixed. With
 the same Python/zlib toolchain, identical source produces identical ZIP bytes.
 The archive is reopened and compared byte-for-byte with the approved source.
 

@@ -48,31 +48,33 @@ esac
     def commands(self):
         return self.log.read_text().splitlines() if self.log.exists() else []
 
-    def test_install_tracks_requested_branch_and_connects(self):
-        self.assertEqual(self.invoke("install", "--ref", "installation").returncode, 0)
+    def test_install_tracks_requested_branch_without_starting_oauth(self):
+        self.assertEqual(self.invoke("install", "--ref", "preview").returncode, 0)
         self.assertEqual(self.commands(), [
             "plugin add --help",
-            "plugin marketplace add soarbyte/gpt-design-plugin --ref installation",
+            "plugin marketplace add soarbyte/gpt-design-plugin --ref preview",
             f"plugin add {PLUGIN}",
-            "login status", "mcp login gpt-design",
         ])
 
-    def test_no_login_and_default_ref(self):
+    def test_default_ref_and_legacy_no_login_option(self):
         self.assertEqual(self.invoke("install", "--no-login").returncode, 0)
-        self.assertIn("plugin marketplace add soarbyte/gpt-design-plugin --ref main", self.commands())
+        self.assertIn("plugin marketplace add soarbyte/gpt-design-plugin --ref installation", self.commands())
         self.assertNotIn("login status", self.commands())
 
-    def test_api_key_login_requires_official_chatgpt_sign_in(self):
-        result = self.invoke("connect", LOGIN_STATUS="Logged in using an API key")
+    def test_connect_guides_to_managed_app_without_raw_oauth(self):
+        result = self.invoke("connect")
         self.assertEqual(result.returncode, 0)
-        self.assertIn('-c forced_login_method="chatgpt" login', self.commands())
+        self.assertIn("Use Connect if shown", result.stdout)
+        self.assertEqual(self.commands(), [])
 
-    def test_oauth_failure_does_not_claim_connection(self):
-        result = self.invoke("install", MCP_EXIT="1")
+    def test_menu_requires_terminal_and_does_not_change_anything(self):
+        result = subprocess.run(
+            ["bash", str(SCRIPT)], env=self.env, capture_output=True,
+            text=True, start_new_session=True, check=False,
+        )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("installed locally", result.stdout)
-        self.assertNotIn("GPT Design connected", result.stdout)
-        self.assertIn("was not connected", result.stderr)
+        self.assertIn("interactive terminal", result.stderr)
+        self.assertEqual(self.commands(), [])
 
     def test_update_refreshes_before_reinstall(self):
         self.assertEqual(self.invoke("update").returncode, 0)

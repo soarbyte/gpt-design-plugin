@@ -17,8 +17,8 @@ def build(output, tag=None):
     for path in paths:
         require(path.is_file() and not path.is_symlink(), f"Missing or unsafe file: {path}")
         relative = path.relative_to(ROOT)
-        require(not any(p.startswith(".env") or p in {".git", "node_modules", ".app.json", ".DS_Store"} for p in relative.parts), f"Forbidden file: {relative}")
-        require(relative.parts[1] in {"plugin.json", "mcp.json", ".codex-plugin", "skills", "assets"}, f"Unrelated plugin file: {relative}")
+        require(not any(p.startswith(".env") or p in {".git", "node_modules", ".DS_Store"} for p in relative.parts), f"Forbidden file: {relative}")
+        require(relative.parts[1] in {"plugin.json", ".app.json", ".codex-plugin", "skills", "assets"}, f"Unrelated plugin file: {relative}")
     output.mkdir(parents=True, exist_ok=True)
     archive = output / f"gpt-design-{version}.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
